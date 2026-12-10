@@ -279,7 +279,7 @@ TEST_CASE("LFO panel actions use primary-only pointer buttons",
     panel.setVisible(true);
 
     auto buttons = collectVisiblePanelButtons(panel);
-    REQUIRE(buttons.size() == 12);
+    REQUIRE(buttons.size() == 13);
 
     std::map<juce::String, int> counts;
     for (auto* button : buttons)
@@ -292,6 +292,7 @@ TEST_CASE("LFO panel actions use primary-only pointer buttons",
     CHECK(counts["Assign"] == 1);
     CHECK(counts["Matrix"] == 1);
     CHECK(counts["BPM"] == 1);
+    CHECK(counts["Envelopes"] == 1);
     CHECK(counts["Playback"] == 1);
     CHECK(counts["MIDI"] == 1);
     CHECK(counts["+"] == 1);

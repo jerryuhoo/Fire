@@ -24,6 +24,7 @@
 #include <optional>
 
 class FireAudioProcessor;
+namespace fire::ui { class ModulationSourceControls; }
 class LfoEditorAccessibilityHandler;
 #if defined(RUN_PAMPLEJUCE_TESTS) && RUN_PAMPLEJUCE_TESTS
 struct LfoEditorTestAccess;
@@ -451,6 +452,10 @@ private:
     int currentLfoIndex = 0;
 
     // --- UI Components ---
+    void showEnvelopes(bool show);
+    juce::Component lfoPage;
+    PrimaryTextButton envelopeButton { "Envelopes" };
+    std::unique_ptr<fire::ui::ModulationSourceControls> envelopePage;
     LfoEditor lfoEditor;
 
     std::array<std::unique_ptr<PrimaryTextButton>, fire::lfo_bank::capacity> lfoSelectButtons;

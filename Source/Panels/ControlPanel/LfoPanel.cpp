@@ -1,4 +1,5 @@
 #include "LfoPanel.h"
+#include "../../GUI/ModulationSourceControls.h"
 #include "../../GUI/Skin.h"
 #include "../../GUI/FireIcons.h"
 #include "../../DSP/LfoShapeGenerator.h"
@@ -2736,7 +2737,13 @@ LfoPanel::LfoPanel(FireAudioProcessor& p) : processor(p)
                     context.lfoIndex, context.revision);
         });
     displayLfoData(currentLfoIndex);
-    addAndMakeVisible(lfoEditor);
+    lfoPage.setInterceptsMouseClicks(false, true);
+    addAndMakeVisible(lfoPage);
+    envelopeButton.setComponentID("forge_envelopes");
+    envelopeButton.setTooltip("Show envelope detectors in Mod Forge");
+    envelopeButton.onClick = [this] { showEnvelopes(lfoPage.isVisible()); };
+    addAndMakeVisible(envelopeButton);
+    lfoPage.addAndMakeVisible(lfoEditor);
 
     // FIX: Set up the callback to send updated data back to the manager
     lfoEditor.onDataChanged = [this](const LfoData& newData)
@@ -2826,10 +2833,11 @@ LfoPanel::LfoPanel(FireAudioProcessor& p) : processor(p)
             || safe->bankEpoch.load(std::memory_order_acquire) != epoch) return;
         const auto index = safe->processor.addLfo();
         if (! safe || index < 0) return;
-        safe->refreshBank(true);
+        safe->showEnvelopes(false);
+        if (safe) safe->refreshBank(true);
         if (safe) safe->setLfo(index);
     };
-    addChildComponent(emptyBankLabel);
+    lfoPage.addChildComponent(emptyBankLabel);
     emptyBankLabel.setText("Add an LFO to start modulating", juce::dontSendNotification);
     emptyBankLabel.setJustificationType(juce::Justification::centred);
     emptyBankLabel.setColour(juce::Label::textColourId, fire::ui::paletteFor(*this).textSecondary);
@@ -2838,16 +2846,16 @@ LfoPanel::LfoPanel(FireAudioProcessor& p) : processor(p)
     lfoSelectionPosition.snapTo(0.0f);
 
     // --- Setup Mode Buttons ---
-    addAndMakeVisible(editModeButton);
+    lfoPage.addAndMakeVisible(editModeButton);
     editModeButton.setRadioGroupId(1002);
     styleButton(editModeButton, true);
 
-    addAndMakeVisible(brushModeButton);
+    lfoPage.addAndMakeVisible(brushModeButton);
     brushModeButton.setRadioGroupId(1002);
     styleButton(brushModeButton, true);
 
     // --- Setup Brush Selector ---
-    addAndMakeVisible(brushSelector);
+    lfoPage.addAndMakeVisible(brushSelector);
     brushSelector.setTitle("LFO brush shape");
     brushSelector.setTooltip("Choose the shape painted by Brush Mode");
     brushSelector.setHelpText(brushSelector.getTooltip());
@@ -2867,15 +2875,15 @@ LfoPanel::LfoPanel(FireAudioProcessor& p) : processor(p)
 
     setEditMode(LfoEditMode::PointEdit); // Set initial state
 
-    addAndMakeVisible(assignButton);
+    lfoPage.addAndMakeVisible(assignButton);
     assignButton.setButtonText("Assign");
     styleButton(assignButton, true);
 
-    addAndMakeVisible(matrixButton);
+    lfoPage.addAndMakeVisible(matrixButton);
     matrixButton.setButtonText("Matrix"); // Set button text
     styleButton(matrixButton, false);
 
-    addAndMakeVisible(syncButton);
+    lfoPage.addAndMakeVisible(syncButton);
     syncButton.setButtonText("BPM");
     styleButton(syncButton, true);
 
@@ -2904,7 +2912,7 @@ LfoPanel::LfoPanel(FireAudioProcessor& p) : processor(p)
                   "Paint the selected shape onto the LFO curve", false, 5);
     brushSelector.setExplicitFocusOrder(6);
 
-    addAndMakeVisible(rateSlider);
+    lfoPage.addAndMakeVisible(rateSlider);
     rateSlider.setTitle("LFO rate");
     rateSlider.setTooltip("Set the selected LFO rate");
     rateSlider.setHelpText(rateSlider.getTooltip());
@@ -2913,7 +2921,7 @@ LfoPanel::LfoPanel(FireAudioProcessor& p) : processor(p)
     rateSlider.setColour(juce::Slider::rotarySliderFillColourId, fire::ui::colours::modulation);
     rateSlider.addListener(this);
 
-    addAndMakeVisible(rateLabel);
+    lfoPage.addAndMakeVisible(rateLabel);
     rateLabel.setText("Rate", juce::dontSendNotification);
     rateLabel.setFont(juce::Font {
         juce::FontOptions()
@@ -2924,7 +2932,7 @@ LfoPanel::LfoPanel(FireAudioProcessor& p) : processor(p)
     rateLabel.setColour(juce::Label::textColourId, fire::ui::paletteFor(*this).textSecondary);
     rateLabel.setJustificationType(juce::Justification::centred);
 
-    addAndMakeVisible(gridXSlider);
+    lfoPage.addAndMakeVisible(gridXSlider);
     gridXSlider.setTitle("Horizontal grid divisions");
     gridXSlider.setTooltip("Set the LFO editor's horizontal grid divisions");
     gridXSlider.setHelpText(gridXSlider.getTooltip());
@@ -2937,10 +2945,10 @@ LfoPanel::LfoPanel(FireAudioProcessor& p) : processor(p)
     gridXSlider.setColour(juce::Slider::textBoxHighlightColourId, COLOUR8);
     gridXSlider.setColour(juce::TextButton::textColourOnId, COLOUR1);
 
-    addAndMakeVisible(gridXLabel);
+    lfoPage.addAndMakeVisible(gridXLabel);
     gridXLabel.setText("X", juce::dontSendNotification);
 
-    addAndMakeVisible(gridYSlider);
+    lfoPage.addAndMakeVisible(gridYSlider);
     gridYSlider.setTitle("Vertical grid divisions");
     gridYSlider.setTooltip("Set the LFO editor's vertical grid divisions");
     gridYSlider.setHelpText(gridYSlider.getTooltip());
@@ -2953,7 +2961,7 @@ LfoPanel::LfoPanel(FireAudioProcessor& p) : processor(p)
     gridYSlider.setColour(juce::Slider::textBoxHighlightColourId, COLOUR8);
     gridYSlider.setColour(juce::TextButton::textColourOnId, COLOUR1);
 
-    addAndMakeVisible(gridYLabel);
+    lfoPage.addAndMakeVisible(gridYLabel);
     gridYLabel.setText("Y", juce::dontSendNotification);
 
     // Register as a parameter listener for each of the LFO sync mode parameters.
@@ -2965,7 +2973,7 @@ LfoPanel::LfoPanel(FireAudioProcessor& p) : processor(p)
     }
 
     // Initialize the smooth slider and label.
-    addAndMakeVisible(lfoSmoothSlider);
+    lfoPage.addAndMakeVisible(lfoSmoothSlider);
     lfoSmoothSlider.setTitle("LFO smoothness");
     lfoSmoothSlider.setTooltip("Smooth the selected LFO shape");
     lfoSmoothSlider.setHelpText(lfoSmoothSlider.getTooltip());
@@ -2973,7 +2981,7 @@ LfoPanel::LfoPanel(FireAudioProcessor& p) : processor(p)
     lfoSmoothSlider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, TEXTBOX_WIDTH, TEXTBOX_HEIGHT);
     lfoSmoothSlider.setColour(juce::Slider::rotarySliderFillColourId, fire::ui::colours::modulation);
 
-    addAndMakeVisible(lfoSmoothLabel);
+    lfoPage.addAndMakeVisible(lfoSmoothLabel);
     lfoSmoothLabel.setText("Smooth", juce::dontSendNotification);
     lfoSmoothLabel.setFont(juce::Font {
         juce::FontOptions()
@@ -2985,7 +2993,7 @@ LfoPanel::LfoPanel(FireAudioProcessor& p) : processor(p)
     lfoSmoothLabel.setJustificationType(juce::Justification::centred);
 
     // Initialize the phase slider and label.
-    addAndMakeVisible(lfoPhaseSlider);
+    lfoPage.addAndMakeVisible(lfoPhaseSlider);
     lfoPhaseSlider.setTitle("LFO phase");
     lfoPhaseSlider.setTooltip("Offset the selected LFO phase");
     lfoPhaseSlider.setHelpText(lfoPhaseSlider.getTooltip());
@@ -2994,7 +3002,7 @@ LfoPanel::LfoPanel(FireAudioProcessor& p) : processor(p)
     lfoPhaseSlider.setColour(juce::Slider::rotarySliderFillColourId, fire::ui::colours::modulation);
     lfoPhaseSlider.addListener(this);
 
-    addAndMakeVisible(lfoPhaseLabel);
+    lfoPage.addAndMakeVisible(lfoPhaseLabel);
     lfoPhaseLabel.setText("Phase", juce::dontSendNotification);
     lfoPhaseLabel.setFont(juce::Font {
         juce::FontOptions()
@@ -3009,12 +3017,12 @@ LfoPanel::LfoPanel(FireAudioProcessor& p) : processor(p)
     for (auto* knob : {&rateSlider, &lfoSmoothSlider, &lfoPhaseSlider})
         knob->getProperties().set("fireOrdinaryKnob", true);
     toolbarReady = true;
-    addAndMakeVisible(playbackSettingsButton);
+    lfoPage.addAndMakeVisible(playbackSettingsButton);
     playbackSettingsButton.setComponentID("lfo_playback_settings");
     playbackSettingsButton.setTitle("LFO playback settings");
     playbackSettingsButton.setTooltip("Playback mode, seeded random motion and MIDI triggering for the selected LFO");
     playbackSettingsButton.onClick = [this] { showPerformanceDialog(false); };
-    addAndMakeVisible(midiControlsButton);
+    lfoPage.addAndMakeVisible(midiControlsButton);
     midiControlsButton.setComponentID("midi_controls");
     midiControlsButton.setTitle("MIDI modulation controls");
     midiControlsButton.setTooltip("Configure and learn four MIDI CC modulation sources");
@@ -3230,7 +3238,7 @@ void LfoPanel::paintChrome(juce::Graphics& g) const
     g.setColour(line ? fire::ui::lineSubtleText(fire::ui::skinFor(*this)) : fire::ui::paletteFor(*this).textSecondary.withAlpha(0.82f));
     g.setFont(line ? fire::ui::portfolioMonoFont(juce::jlimit(9.5f,18.0f,bankTitle.getHeight()*.44f)).withExtraKerningFactor(.035f)
                    : fire::ui::labelFont(juce::jlimit(10.0f,20.0f,bankTitle.getHeight()*.46f)));
-    g.drawText("LFO BANK", bankTitle.withTrimmedRight(juce::roundToInt(25 * scale)), juce::Justification::centredLeft);
+    g.drawText("LFO", bankTitle.withRight(envelopeButton.getX()), juce::Justification::centredLeft);
     drawPlainTitle(centerColumnArea, presentedWaveMode == fire::lfo_playback::randomHold ? "STORED SHAPE / RANDOM HOLD ACTIVE"
         : presentedWaveMode == fire::lfo_playback::randomGlide ? "STORED SHAPE / RANDOM GLIDE ACTIVE" : "SHAPE FORGE");
     drawPlainTitle(rightColumnArea, "MOTION");
@@ -3324,7 +3332,21 @@ void LfoPanel::resized()
     const auto side = juce::jmin(bankTitle.getHeight(), juce::roundToInt(21 * uiScale));
     addLfoButton.setBounds(bankTitle.getRight() - side, bankTitle.getY() - juce::roundToInt(3 * uiScale), side, side);
     bankViewport.setScrollBarThickness(juce::jmax(3, juce::roundToInt(4 * uiScale)));
+    bankTitle.setRight(addLfoButton.getX() - juce::roundToInt(4 * uiScale));
+    const auto envelopeWidth = juce::jmin(juce::roundToInt(78 * uiScale),
+        juce::jmax(0, bankTitle.getWidth() - juce::roundToInt(28 * uiScale)));
+    envelopeButton.setBounds(bankTitle.removeFromRight(envelopeWidth));
     bankViewport.setBounds(leftContent);
+    lfoPage.setBounds(getLocalBounds());
+    if (envelopePage)
+    {
+        const auto area = centerColumnArea.getUnion(rightColumnArea);
+        const float factor = juce::jmax(0.01f, juce::jmin(uiScale, area.getWidth() / 600.0f, area.getHeight() / 200.0f));
+        envelopePage->setBounds(0, 0, juce::roundToInt(area.getWidth() / factor),
+                                juce::roundToInt(area.getHeight() / factor));
+        envelopePage->setTransform(juce::AffineTransform::scale(factor)
+            .translated(static_cast<float>(area.getX()), static_cast<float>(area.getY())));
+    }
     layoutBank();
 
     auto centreContent = centerColumnArea.reduced(contentInset);
@@ -3722,9 +3744,25 @@ void LfoPanel::buttonClicked(juce::Button* button)
 
         if (clickedIndex != -1)
         {
-            setLfo(clickedIndex); // Call the new helper function
+            const juce::Component::SafePointer<LfoPanel> safe(this);
+            showEnvelopes(false);
+            if (safe) setLfo(clickedIndex);
         }
     }
+}
+
+void LfoPanel::showEnvelopes(bool show)
+{
+    if (show && !envelopePage)
+    {
+        envelopePage = std::make_unique<fire::ui::ModulationSourceControls>(processor, false);
+        addChildComponent(*envelopePage);
+        resized();
+    }
+    const juce::Component::SafePointer<LfoPanel> safe(this);
+    lfoPage.setVisible(!show);
+    if (safe && envelopePage) envelopePage->setVisible(show);
+    if (safe) envelopeButton.setToggleState(show, juce::dontSendNotification);
 }
 
 void LfoPanel::setLfo(int newIndex)
@@ -3839,6 +3877,10 @@ void LfoPanel::dismissTransientInteraction()
 
     ++selectionGeneration;
     dismissPerformanceDialogs(false);
+    if (!safeThis) return;
+    if (envelopePage) envelopePage->dismissInteractions();
+    if (!safeThis) return;
+    envelopeButton.dismissPointerGesture();
     if (!safeThis) return;
     playbackSettingsButton.dismissPointerGesture();
     if (!safeThis) return;

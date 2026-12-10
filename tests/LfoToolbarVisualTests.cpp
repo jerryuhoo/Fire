@@ -393,3 +393,26 @@ TEST_CASE("LFO vector tool buttons retain semantic text roles and keyboard mode 
     CHECK(points.getToggleState());
     CHECK_FALSE(brush.getToggleState());
 }
+
+TEST_CASE("Envelope detectors can be edited directly inside Mod Forge", "[issue109][envelope-controls][ui]")
+{
+    FireAudioProcessor processor;
+    LfoPanel panel(processor);
+    panel.setBounds(0, 0, 980, 230);
+    show(panel);
+    auto& envelopes = tool(panel, "forge_envelopes");
+    envelopes.triggerClick();
+    auto& tab = tool(panel, "envelope_tab_2");
+    REQUIRE(tab.isShowing());
+    REQUIRE(tab.getPeer() == panel.getPeer());
+    tab.triggerClick();
+    auto* attack = findToolbarComponent<PrimarySlider>(panel, [](const auto& c) {
+        return c.getComponentID() == "env2Attack";
+    });
+    REQUIRE(attack != nullptr);
+    attack->setValue(37.0, juce::sendNotificationSync);
+    CHECK(std::abs(processor.treeState.getRawParameterValue("env2Attack")->load() - 37.0f) < 0.01f);
+    tool(panel, "lfoBankSelect1").triggerClick();
+    CHECK_FALSE(tab.isShowing());
+    CHECK(tool(panel, "lfo_matrix").isShowing());
+}

@@ -475,6 +475,17 @@ I am also a music producer (Artist name: 羽翼深蓝 - BlueWings). Check out my
 
 ## 6. Update Notes
 
+### Unreleased
+
+- Fresh instances and Init use the Hard curve. With Drive at zero, signals below
+  the clipping threshold retain their input level. Existing factory sounds,
+  saved projects and legacy presets keep their curves.
+- Mod Forge’s **Envelopes** button opens ENV 1–4 inside the plug-in window.
+  Select an LFO or press **Envelopes** again to return to the shape editor.
+- Turning on a spectrum Solo button selects the associated band in Band Lab.
+- Band edits and preset recall notify the host only for changed sound parameters
+  in bulk copies. Idle callbacks skip unused insert and band-control work.
+
 ### 2.1.0
 
 - Fix Windows CLAP editor cropping at fractional display scales such as 125%

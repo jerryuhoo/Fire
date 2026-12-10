@@ -163,7 +163,8 @@ private:
 class ModulationSourceControls final : public juce::Component, private juce::Timer
 {
 public:
-    explicit ModulationSourceControls(FireAudioProcessor& owner) : processor(owner)
+    explicit ModulationSourceControls(FireAudioProcessor& owner, bool showMacros = true)
+        : processor(owner), includesMacros(showMacros)
     {
         setLookAndFeel(&lookAndFeel);
         setOpaque(true);
@@ -181,6 +182,12 @@ public:
             label.setJustificationType(juce::Justification::centred);
             addAndMakeVisible(label);
             addAndMakeVisible(slider);
+            if (index >= 3 && !includesMacros)
+            {
+                slider.setVisible(false);
+                label.setVisible(false);
+                continue;
+            }
             if (index >= 3)
                 attachments[index] = std::make_unique<SliderAttachment>(processor.treeState, mod_sources::ids[index], slider);
             slider.textFromValueFunction = [index](double value)
@@ -336,8 +343,8 @@ public:
     {
         auto area = getLocalBounds().reduced(14);
         const int macroHeight = juce::jlimit(110, 154, area.getHeight() / 3);
-        macrosArea = area.removeFromBottom(macroHeight);
-        area.removeFromBottom(12);
+        macrosArea = includesMacros ? area.removeFromBottom(macroHeight) : juce::Rectangle<int>();
+        if (includesMacros) area.removeFromBottom(12);
         envelopeArea = area;
         auto body = envelopeArea.reduced(12, 8);
         auto tabs = body.removeFromTop(28);
@@ -377,6 +384,7 @@ public:
                 sliders[static_cast<size_t>(column - 2)].setBounds(knob);
             }
         }
+        if (!includesMacros) return;
         auto macroBody = macrosArea.reduced(12, 6);
         macroBody.removeFromTop(24);
         const int macroWidth = macroBody.getWidth() / 4;
@@ -401,12 +409,12 @@ public:
         else
         {
             drawPanel(g, envelopeArea.toFloat(), accent, false, skin);
-            drawPanel(g, macrosArea.toFloat(), colours::modulation, false, skin);
+            if (includesMacros) drawPanel(g, macrosArea.toFloat(), colours::modulation, false, skin);
         }
         g.setFont(isLineSkin(skin) ? portfolioMonoFont(11) : labelFont(12));
         g.setColour(palette.textPrimary);
         g.drawText("ENVELOPES", envelopeArea.reduced(12, 0).withHeight(42), juce::Justification::centredLeft);
-        g.drawText("MACROS  /  ASSIGN IN MATRIX", macrosArea.reduced(12, 0).withHeight(30), juce::Justification::centredLeft);
+        if (includesMacros) g.drawText("MACROS  /  ASSIGN IN MATRIX", macrosArea.reduced(12, 0).withHeight(30), juce::Justification::centredLeft);
         auto bar = meterArea.withHeight(5).withY(meterArea.getY() + 5).toFloat();
         g.setColour(palette.hairline.withAlpha(0.6f));
         g.fillRoundedRectangle(bar, 2);
@@ -436,6 +444,7 @@ private:
         slider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
         slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 96, 22);
     }
+public:
     void dismissInteractions()
     {
         const juce::Component::SafePointer<ModulationSourceControls> safeThis(this);
@@ -455,6 +464,7 @@ private:
             if (safeThis == nullptr) return;
         }
     }
+private:
     void applyColours()
     {
         const auto& palette = paletteFor(*this);
@@ -514,6 +524,7 @@ private:
         level = juce::jlimit(0.0f, 1.0f, processor.getLfoManager().getLfoOutput(mod_sources::envelopeSource(selectedEnvelope)));
         repaint(meterArea);
         updateControlState();
+        if (!includesMacros) return;
         const auto names = processor.getMacroDisplayNames();
         for (size_t i = 0; i < names.size(); ++i)
         {
@@ -522,6 +533,7 @@ private:
         }
     }
     FireAudioProcessor& processor;
+    const bool includesMacros;
     FireLookAndFeel lookAndFeel;
     std::array<PrimarySlider, 7> sliders;
     std::array<juce::Label, 7> labels;

@@ -1680,7 +1680,7 @@ void BandProcessor::processChunk(juce::AudioBuffer<float>& buffer,
     // 1. Preparation
     dryBuffer.makeCopyOf(buffer, true);
     auto block = juce::dsp::AudioBlock<float>(buffer);
-    auto paramsForProcessing = params; // Create a mutable copy
+    BandSignalControls paramsForProcessing = params;
     const bool useHQ = params.isHQ && oversampling != nullptr;
     paramsForProcessing.isHQ = useHQ;
 
@@ -1834,7 +1834,7 @@ void BandProcessor::processChunk(juce::AudioBuffer<float>& buffer,
 }
 
 void BandProcessor::processDriveShapeStage(juce::AudioBuffer<float>& buffer,
-    const BandProcessingParameters& params, const juce::AudioBuffer<float>& lfoOutputs,
+    const BandSignalControls& params, const juce::AudioBuffer<float>& lfoOutputs,
     int lfoSampleOffset, float inputPeak, bool updateReductionMeter, bool processDrive, bool processShape)
 {
     if (processDrive) fillSafePeakEnvelope(buffer);
@@ -1925,7 +1925,7 @@ void BandProcessor::processDriveShapeStage(juce::AudioBuffer<float>& buffer,
 
 }
 
-void BandProcessor::processCompressorStage(juce::AudioBuffer<float>& buffer, const BandProcessingParameters& params)
+void BandProcessor::processCompressorStage(juce::AudioBuffer<float>& buffer, const BandSignalControls& params)
 {
     auto block = juce::dsp::AudioBlock<float>(buffer);
     const auto& paramsForProcessing = params;
@@ -2171,7 +2171,7 @@ void BandProcessor::processCompressorStage(juce::AudioBuffer<float>& buffer, con
         params.isCompEnabled);
 }
 
-void BandProcessor::processStereoStage(juce::AudioBuffer<float>& buffer, const BandProcessingParameters& params)
+void BandProcessor::processStereoStage(juce::AudioBuffer<float>& buffer, const BandSignalControls& params)
 {
     auto block = juce::dsp::AudioBlock<float>(buffer);
     auto postDistortionContext = juce::dsp::ProcessContextReplacing<float>(block);
@@ -2267,7 +2267,7 @@ void BandProcessor::processBandEnable(juce::AudioBuffer<float>& buffer,
 }
 
 void BandProcessor::processDistortion(juce::dsp::AudioBlock<float> &blockToProcess,
-                                      const BandProcessingParameters &params,
+                                      const BandSignalControls &params,
                                       const float *safePeakEnvelopeValues, int safePeakEnvelopeSamples,
                                       float inputPeak, bool updateReductionMeter, bool processDrive,
                                       bool processShape)
@@ -4529,7 +4529,6 @@ bool FireAudioProcessor::addMultibandBandLocked(int splitBandIndex,
                                                 bool newBandIsOnLeft,
                                                 float crossoverFrequency)
 {
-    auto frozenAudio = captureSerializablePresetStateSnapshot().frozenAudio;
     struct ParameterWrite
     {
         juce::RangedAudioParameter* parameter = nullptr;
@@ -4664,6 +4663,8 @@ bool FireAudioProcessor::addMultibandBandLocked(int splitBandIndex,
             processor->requestMultibandTopologyReset();
         } };
 
+        auto frozenAudio = std::atomic_load(&mainStateBeforeTopologyEdit)->frozenAudio;
+
         for (int divider = 0; divider < 3; ++divider)
             lineStateParameters[static_cast<size_t>(divider)]
                 ->setValueNotifyingHost(divider < newLineCount ? 1.0f : 0.0f);
@@ -4677,7 +4678,8 @@ bool FireAudioProcessor::addMultibandBandLocked(int splitBandIndex,
         }
 
         for (const auto& write : copiedBandParameters)
-            write.parameter->setValueNotifyingHost(write.normalisedValue);
+            if (! juce::exactlyEqual(write.parameter->getValue(), write.normalisedValue))
+                write.parameter->setValueNotifyingHost(write.normalisedValue);
 
         if (firstBandToShift <= oldLastBandIndex)
             shiftLfoModulationTargets(firstBandToShift,
@@ -4686,7 +4688,8 @@ bool FireAudioProcessor::addMultibandBandLocked(int splitBandIndex,
                                       false);
 
         for (const auto& write : resetBandParameters)
-            write.parameter->setValueNotifyingHost(write.normalisedValue);
+            if (! juce::exactlyEqual(write.parameter->getValue(), write.normalisedValue))
+                write.parameter->setValueNotifyingHost(write.normalisedValue);
 
         clearLfoModulationForBand(newBandIndex, false);
         for (int source = oldLastBandIndex; source >= firstBandToShift; --source)
@@ -4746,7 +4749,6 @@ bool FireAudioProcessor::deleteMultibandBandLocked(int deletedBandIndex,
         snapshotHook();
 #endif
 
-    auto frozenAudio = captureSerializablePresetStateSnapshot().frozenAudio;
     struct ParameterWrite
     {
         juce::RangedAudioParameter* parameter = nullptr;
@@ -4854,6 +4856,8 @@ bool FireAudioProcessor::deleteMultibandBandLocked(int deletedBandIndex,
         // Publish the final canonical divider tuple directly. In particular,
         // deleting the leftmost band compacts FREQ1 into FREQ0 even though the
         // final LINE0 state remains enabled throughout the transaction.
+        auto frozenAudio = std::atomic_load(&mainStateBeforeTopologyEdit)->frozenAudio;
+
         for (int divider = 0; divider < 3; ++divider)
             lineStateParameters[static_cast<size_t>(divider)]
                 ->setValueNotifyingHost(divider < newLineCount ? 1.0f : 0.0f);
@@ -4870,7 +4874,8 @@ bool FireAudioProcessor::deleteMultibandBandLocked(int deletedBandIndex,
         clearLfoModulationForBand(deletedBandIndex, false);
 
         for (const auto& write : copiedBandParameters)
-            write.parameter->setValueNotifyingHost(write.normalisedValue);
+            if (! juce::exactlyEqual(write.parameter->getValue(), write.normalisedValue))
+                write.parameter->setValueNotifyingHost(write.normalisedValue);
 
         if (deletedBandIndex < oldLastBandIndex)
             shiftLfoModulationTargets(deletedBandIndex + 1,
@@ -4879,7 +4884,8 @@ bool FireAudioProcessor::deleteMultibandBandLocked(int deletedBandIndex,
                                       false);
 
         for (const auto& write : resetBandParameters)
-            write.parameter->setValueNotifyingHost(write.normalisedValue);
+            if (! juce::exactlyEqual(write.parameter->getValue(), write.normalisedValue))
+                write.parameter->setValueNotifyingHost(write.normalisedValue);
 
         clearLfoModulationForBand(oldLastBandIndex, false);
         for (int source = deletedBandIndex + 1; source <= oldLastBandIndex; ++source)
@@ -5788,12 +5794,11 @@ void FireAudioProcessor::processWetBlock(
             lfoManager->abortAudioThreadStateCapture();
     } };
 
-    auto& callbackContext = audioCallbackWorkspace->blockContext;
     const bool capturedStableCallbackState = updateParameters(
         lfoOutputBuffer,
         topologySequenceAtCallbackStart,
-        routingSnapshotWasRefreshed,
-        callbackContext);
+        routingSnapshotWasRefreshed);
+    auto& callbackContext = activeMultibandTopologySnapshot.callbackContext;
     lfoManager->finishAudioThreadStateCapture(capturedStableCallbackState);
     lfoCaptureNeedsAbort = false;
 
@@ -5814,8 +5819,11 @@ void FireAudioProcessor::processWetBlock(
     }
     envelopeAuditionMix.setTargetValue(renderedEnvelopeAudition>=0 && renderedEnvelopeAudition==auditionRequested
         && envelopeAuditionWarmup==0?1.0f:0.0f);
-    envelopeAuditionBuffer.setSize(2,numSamples,false,false,true); envelopeAuditionBuffer.clear();
-    lfoManager->setEnvelopeAuditionOutput(&envelopeAuditionBuffer,renderedEnvelopeAudition);
+    if (renderedEnvelopeAudition >= 0)
+    {
+        envelopeAuditionBuffer.setSize(2, numSamples, false, false, true);
+        lfoManager->setEnvelopeAuditionOutput(&envelopeAuditionBuffer, renderedEnvelopeAudition);
+    }
     const juce::ScopeGuard clearModulationInput{[this] {
         lfoManager->setAudioInput(nullptr); lfoManager->setExternalAudioInput(nullptr);
         lfoManager->setMidiInput(nullptr);
@@ -6491,7 +6499,7 @@ void FireAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
         auto child = templateChild.createCopy();
         child.setProperty("value",
                           fire::drive_comp::isParameterID(parameterID) ? 0.0f
-                              : parameter->convertFrom0to1(parameter->getDefaultValue()),
+                              : parameter->convertFrom0to1(ParameterIDAndName::presetDefault(*parameter)),
                           nullptr);
         treeToLoad.addChild(child, -1, nullptr);
         stagedParameters.emplace(parameterID, child);
@@ -7617,7 +7625,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout FireAudioProcessor::createPa
     // --- Per-Band Parameters (created in a loop) ---
     for (int i = 0; i < 4; ++i)
     {
-        parameters.push_back(std::make_unique<PInt>(ParameterIDAndName::getID(MODE_ID, i), MODE_NAME, 0, 11, 3));
+        parameters.push_back(std::make_unique<PInt>(ParameterIDAndName::getID(MODE_ID, i), MODE_NAME, 0, 11, 4));
         parameters.push_back(std::make_unique<PBool>(ParameterIDAndName::getID(LINKED_ID, i), LINKED_NAME, true));
         parameters.push_back(std::make_unique<PBool>(ParameterIDAndName::getID(SAFE_ID, i), SAFE_NAME, true));
         parameters.push_back(std::make_unique<PBool>(ParameterIDAndName::getID(EXTREME_ID, i), EXTREME_NAME, false));
@@ -7974,6 +7982,10 @@ void FireAudioProcessor::prepareInsertParameters(int scope, fire::effects::RackP
         target.effect.publicationSequence = multibandTopologyResetGeneration.load(std::memory_order_seq_cst) & ~std::uint32_t{1};
         target.effect.typeGeneration = granularSlotGenerations[static_cast<size_t>(scope)][slot].value.load(std::memory_order_acquire);
         target.effect.type = getInsertEffectType(scope, static_cast<int>(slot));
+        target.order = juce::roundToInt(loadCachedParameter(cache[fire::effects::orderField]));
+        if (target.effect.type == fire::effects::Type::none)
+            continue;
+
         target.effect.reverbModel = juce::roundToInt(loadCachedParameter(reverbModelParameters[static_cast<size_t>(scope)][slot]));
         target.effect.shapeModel = juce::roundToInt(loadCachedParameter(shapeModelParameters[static_cast<size_t>(scope)][slot]));
         const auto& analogDrive = analogDriveParameters[static_cast<size_t>(scope)][slot];
@@ -7988,7 +8000,6 @@ void FireAudioProcessor::prepareInsertParameters(int scope, fire::effects::RackP
         target.effect.enabled = loadCachedParameter(cache[fire::effects::enabledField]) > 0.5f;
         target.effect.normalised = true;
         target.effect.bpm = bpm;
-        target.order = juce::roundToInt(loadCachedParameter(cache[fire::effects::orderField]));
         for (size_t control = 0; control < fire::effects::controlCount; ++control)
         {
             auto& provider = target.effect.values[control];
@@ -8078,8 +8089,7 @@ LfoManager::VisualState FireAudioProcessor::getLfoVisualState(int lfoIndex) cons
 bool FireAudioProcessor::updateParameters(
     const juce::AudioBuffer<float>& lfoOutputs,
     std::uint32_t topologySequenceAtCallbackStart,
-    bool routingSnapshotWasRefreshed,
-    HqCallbackContext& callbackContext)
+    bool routingSnapshotWasRefreshed)
 {
     //==============================================================================
     // 1. Update Global and Crossover Parameters
@@ -8149,7 +8159,6 @@ bool FireAudioProcessor::updateParameters(
         }
     }
 
-    callbackContext = activeMultibandTopologySnapshot.callbackContext;
     return hasStablePublication;
 }
 
@@ -8166,18 +8175,14 @@ void FireAudioProcessor::prepareHqCallbackContext(
     callbackContext.anySoloActive = false;
 
     snapshotNumBands = juce::jlimit(1, 4, snapshotNumBands);
-    for (int i = 0; i < 4; ++i)
+    for (int i = 0; i < snapshotNumBands; ++i)
     {
         const auto index = static_cast<size_t>(i);
         const auto& parameters = bandParameterCache[index];
-        callbackContext.soloState[index] =
-            i < snapshotNumBands
-            && loadCachedParameter(parameters.solo) > 0.5f;
-        if (i < snapshotNumBands)
-            callbackContext.anySoloActive = callbackContext.anySoloActive
-                                         || callbackContext.soloState[index];
+        callbackContext.soloState[index] = loadCachedParameter(parameters.solo) > 0.5f;
+        callbackContext.anySoloActive |= callbackContext.soloState[index];
 
-        BandProcessingParameters params;
+        auto& params = callbackContext.bandParameters[index];
         params.isBandEnabled = loadCachedParameter(parameters.enabled) > 0.5f;
         params.mode = fire::analog::resolve(juce::roundToInt(loadCachedParameter(parameters.mode)), juce::roundToInt(loadCachedParameter(parameters.shapeModel)));
         params.isOutputLinked = isModulePresent(i + 1, 0) && loadCachedParameter(parameters.linked) > 0.5f;
@@ -8271,8 +8276,6 @@ void FireAudioProcessor::prepareHqCallbackContext(
         params.widthMixVal = params.widthMixValProvider.baseValue;
         params.mixVal = params.mixValProvider.baseValue;
         params.shapeMixVal = params.shapeMixValProvider.baseValue;
-
-        callbackContext.bandParameters[index] = params;
     }
 }
 
@@ -10769,6 +10772,9 @@ bool FireAudioProcessor::isCurrentStateEquivalentToPreset(const juce::XmlElement
         }
     }
 
+    std::map<juce::String, juce::String> attributes;
+    for (const auto& attribute : presetXml.getAttributeIterator())
+        attributes.emplace(attribute.name.toString(), attribute.value);
     for (const auto& parameter : getParameters())
     {
         auto* parameterWithID = dynamic_cast<juce::AudioProcessorParameterWithID*>(parameter);
@@ -10777,11 +10783,11 @@ bool FireAudioProcessor::isCurrentStateEquivalentToPreset(const juce::XmlElement
         if (fire::clouds_params::isReservedEngineParameterID(parameterWithID->paramID))
             continue; // Deprecated automation slots do not affect the sound.
 
-        float presetValue = parameterWithID->getDefaultValue();
-        if (presetXml.hasAttribute(parameterWithID->paramID))
+        float presetValue = ParameterIDAndName::presetDefault(*parameterWithID);
+        if (const auto attr = attributes.find(parameterWithID->paramID); attr != attributes.end())
         {
             double parsedValue = 0.0;
-            if (parseStrictFiniteDouble(presetXml.getStringAttribute(parameterWithID->paramID),
+            if (parseStrictFiniteDouble(attr->second,
                                         parsedValue))
                 presetValue = juce::jlimit(0.0f, 1.0f, static_cast<float>(parsedValue));
         }

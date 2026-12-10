@@ -8,8 +8,7 @@ namespace
 {
 float defaultCurve(float value)
 {
-    const auto x = std::clamp(value, -1.0f, 1.0f);
-    return 1.5f * x - 0.5f * x * x * x;
+    return std::clamp(value, -1.0f, 1.0f);
 }
 }
 

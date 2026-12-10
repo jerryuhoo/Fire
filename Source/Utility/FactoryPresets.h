@@ -120,7 +120,7 @@ inline const std::vector<Definition> definitions = []
     return result;
 }();
 
-inline std::vector<std::unique_ptr<juce::XmlElement>> create(FireAudioProcessor& processor, int requestedIndex = -1)
+inline juce::XmlElement makeFactoryDefaults(FireAudioProcessor& processor)
 {
     // Build an independent complete default model; generating factory presets
     // never changes the live sound, user files, recorded material or A/B state.
@@ -139,7 +139,7 @@ inline std::vector<std::unique_ptr<juce::XmlElement>> create(FireAudioProcessor&
     defaults.setAttribute("pluginVersion", VERSION);
     for (auto* parameter : processor.getParameters())
         if (auto* identified = dynamic_cast<juce::AudioProcessorParameterWithID*>(parameter))
-            defaults.setAttribute(identified->paramID, parameter->getDefaultValue());
+            defaults.setAttribute(identified->paramID, ParameterIDAndName::presetDefault(*identified));
     auto* shapes = defaults.createNewChildElement("LFO_STATE");
     for (int i = 0; i < fire::lfo_bank::capacity; ++i)
     {
@@ -147,6 +147,14 @@ inline std::vector<std::unique_ptr<juce::XmlElement>> create(FireAudioProcessor&
         LfoData{}.writeToXml(*lfo);
     }
     defaults.createNewChildElement("MODULATION_STATE");
+    return defaults;
+}
+
+inline std::vector<std::unique_ptr<juce::XmlElement>> create(FireAudioProcessor& processor, int requestedIndex = -1)
+{
+    // Fire's parameter layout is fixed. Keep one immutable recipe template;
+    // every selected sound still receives an independent XML copy.
+    static const auto defaults = makeFactoryDefaults(processor);
     std::vector<std::unique_ptr<juce::XmlElement>> results;
     for (size_t index = 0; index < definitions.size(); ++index)
     {

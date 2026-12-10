@@ -828,12 +828,10 @@ namespace state
         return isLoadablePresetState(xml, processor);
     }
 
-    bool loadStateFromXml(const juce::XmlElement& incomingXml, juce::AudioProcessor& proc,
+    static bool loadValidatedStateFromXml(const juce::XmlElement& incomingXml, juce::AudioProcessor& proc,
                           bool preserveLoudnessComparison,
                           const fire::preset_locks::Values* lockedBaseValues)
     {
-        if (! canLoadStateFromXml(incomingXml, proc))
-            return false;
         if(lockedBaseValues != nullptr)
             for(const auto& [id,value]:*lockedBaseValues)
                 if(!std::isfinite(value) || value<0 || value>1
@@ -861,19 +859,29 @@ namespace state
             if (! preserveLoudnessComparison)
                 fireProc.clearCurrentLoudnessMatch();
 
+            // JUCE stores XML attributes in a linked list. A full preset has
+            // thousands of parameters; index it once before applying the edits.
+            std::map<juce::String, juce::String> attributes;
+            for (const auto& attribute : xml.getAttributeIterator())
+                attributes.emplace(attribute.name.toString(), attribute.value);
+
             for (const auto& param : proc.getParameters())
             {
                 if (auto* p = dynamic_cast<juce::AudioProcessorParameterWithID*>(param))
                 {
-                    float valueToLoad = p->getDefaultValue();
+                    float valueToLoad = ParameterIDAndName::presetDefault(*p);
                     if (fire::drive_comp::isParameterID(p->paramID)) valueToLoad = 0.0f;
-                    if (xml.hasAttribute(p->paramID))
+                    if (const auto attr = attributes.find(p->paramID); attr != attributes.end())
                     {
                         // XmlElement's numeric helpers accept a valid numeric prefix
                         // (for example "0.5oops"). Presets are an external file
                         // format, so only a complete, finite normalised number is
                         // allowed to override the parameter default.
-                        valueToLoad = readNormalisedAttribute(xml, p->paramID, p->getDefaultValue());
+                        double parsed;
+                        if (parseStrictDouble(attr->second, parsed))
+                            valueToLoad = juce::jlimit(0.0f, 1.0f, static_cast<float>(parsed));
+                        else
+                            valueToLoad = ParameterIDAndName::presetDefault(*p);
                     }
                     else if (p->paramID.startsWith(SHAPE_BYPASS_ID))
                     {
@@ -899,7 +907,8 @@ namespace state
                     if (lockedBaseValues != nullptr)
                         if (const auto found=lockedBaseValues->find(p->paramID);found!=lockedBaseValues->end())
                             valueToLoad=found->second;
-                    p->setValueNotifyingHost(valueToLoad);
+                    if (! juce::exactlyEqual(p->getValue(), valueToLoad))
+                        p->setValueNotifyingHost(valueToLoad);
                 }
             }
 
@@ -1022,6 +1031,14 @@ namespace state
         return true;
     }
 
+    bool loadStateFromXml(const juce::XmlElement& incomingXml, juce::AudioProcessor& proc,
+                          bool preserveLoudnessComparison,
+                          const fire::preset_locks::Values* lockedBaseValues)
+    {
+        return canLoadStateFromXml(incomingXml, proc)
+            && loadValidatedStateFromXml(incomingXml, proc, preserveLoudnessComparison, lockedBaseValues);
+    }
+
     //==============================================================================
     StateAB::StateAB(juce::AudioProcessor& p)
         : pluginProcessor { p }
@@ -1100,8 +1117,7 @@ namespace state
     {
         const juce::ScopedLock lock(stateLock);
         juce::XmlElement snapshot { ab };
-        canonicaliseCloudsPresetState(snapshot);
-        materialiseLegacyDriveCompensation(snapshot);
+        // Every assignment to ab either saves a current sound or migrates it in readFromXml().
         snapshot.setTagName("AB_STATE");
         snapshot.setAttribute("currentSideIsA",
                               currentSideIsA.load(std::memory_order_relaxed));
@@ -2069,7 +2085,7 @@ namespace state
                     } };
 
                     const auto lockedValues=fire::preset_locks::captureValues(pluginProcessor,fireProc.getPresetParameterLocks());
-                    if (! loadStateFromXml(*expanded, pluginProcessor, false, &lockedValues))
+                    if (! loadValidatedStateFromXml(*expanded, pluginProcessor, false, &lockedValues))
                         return false;
                     {
                         const juce::ScopedLock lock(identityLock);
@@ -2301,8 +2317,8 @@ namespace state
                 fireProc.requestMultibandTopologyReset();
             } };
             for (const auto& param : pluginProcessor.getParameters())
-                if (auto* p = dynamic_cast<juce::AudioProcessorParameterWithID*>(param))
-                    // if not in xml set current
+                if (auto* p = dynamic_cast<juce::AudioProcessorParameterWithID*>(param);
+                    p && !juce::exactlyEqual(p->getValue(), p->getDefaultValue()))
                     p->setValueNotifyingHost(p->getDefaultValue());
             fireProc.restoreMacroDisplayNames(fire::macro_names::defaults());
             // set preset combobox to 0

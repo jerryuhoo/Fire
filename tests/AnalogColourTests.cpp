@@ -69,9 +69,10 @@ TEST_CASE("Analog modes preserve old automation anchors and round trip independe
     FireAudioProcessor processor;
     auto* legacy = processor.treeState.getParameter("mode1"); REQUIRE(legacy);
     CHECK(legacy->convertFrom0to1(1) == 11);
+    const auto initialMode = processor.getShapeMode(1);
     REQUIRE(processor.setShapeMode(1, -1, 12));
     CHECK(processor.getShapeMode(1) == 12);
-    REQUIRE(processor.undoEdit()); CHECK(processor.getShapeMode(1) == 3);
+    REQUIRE(processor.undoEdit()); CHECK(processor.getShapeMode(1) == initialMode);
     REQUIRE(processor.redoEdit()); CHECK(processor.getShapeMode(1) == 12);
     const auto slot = processor.addInsertEffect(0, fire::effects::Type::shape); REQUIRE(slot == 0);
     REQUIRE(processor.setShapeMode(0, slot, 23));

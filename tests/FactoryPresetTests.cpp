@@ -338,3 +338,69 @@ TEST_CASE("Every factory scene renders finite non-silent audio with a bounded ou
         CHECK(finite); CHECK(energy > 0.1); CHECK(peak < 2.0);
     }
 }
+
+TEST_CASE("Measure fresh audio callbacks and multiband preset edits", "[.issue109-profile]")
+{
+    juce::ScopedJuceInitialiser_GUI gui;
+    FireAudioProcessor processor;
+    processor.setRateAndBufferSizeDetails(48000, 128);
+    processor.prepareToPlay(48000, 128);
+    std::unique_ptr<juce::AudioProcessorEditor> editor(processor.createEditor());
+    juce::AudioBuffer<float> audio(2, 128);
+    juce::MidiBuffer midi;
+    const auto now = [] { return juce::Time::getMillisecondCounterHiRes(); };
+    const auto render = [&] {
+        for (int i = 0; i < 2000; ++i)
+        {
+            audio.clear();
+            processor.processBlock(audio, midi);
+        }
+    };
+    const auto start = now();
+    render();
+    const auto beforeAdd = now();
+    REQUIRE(processor.addMultibandBand(0,1,false,1000));
+    const auto beforePreset = now();
+    REQUIRE(processor.statePresets.loadPreset("factory-" + fire::factory::definitions[12].key));
+    const auto end = now();
+    std::cout << "128-frame callbacks (us): " << (beforeAdd-start)/2
+              << ", split (ms): " << beforePreset-beforeAdd << ", factory load (ms): " << end-beforePreset << std::endl;
+}
+
+TEST_CASE("Loading a preset publishes changed values without notifying every host parameter",
+          "[issue109][preset][notifications]")
+{
+    FireAudioProcessor processor;
+    auto presets = fire::factory::create(processor, 12);
+    REQUIRE(state::loadStateFromXml(*presets.front(), processor));
+    auto* output = processor.treeState.getParameter("output");
+    REQUIRE(output);
+    auto changed = *presets.front();
+    const float target = output->getValue() > 0.5f ? 0.25f : 0.75f;
+    changed.setAttribute("output", target);
+    struct Listener : juce::AudioProcessorListener
+    {
+        int notifications = 0;
+        void audioProcessorParameterChanged(juce::AudioProcessor*, int, float) override { ++notifications; }
+        void audioProcessorChanged(juce::AudioProcessor*, const ChangeDetails&) override {}
+    } listener;
+    processor.addListener(&listener);
+    const juce::ScopeGuard removeListener { [&] { processor.removeListener(&listener); } };
+    REQUIRE(state::loadStateFromXml(changed, processor));
+    CHECK(std::abs(output->getValue() - target) < 0.002f);
+    CHECK(listener.notifications >= 1);
+    CHECK(listener.notifications < 10);
+}
+
+TEST_CASE("An old sparse preset with an implicit Cubic curve retains its sound", "[issue109][preset]")
+{
+    FireAudioProcessor processor;
+    auto* mode = processor.treeState.getRawParameterValue("mode1");
+    REQUIRE(mode);
+    CHECK(mode->load() == 4.0f);
+    juce::XmlElement legacy("WINGSFIRE");
+    legacy.setAttribute("drive1", 0.25);
+    REQUIRE(state::loadStateFromXml(legacy, processor));
+    CHECK(mode->load() == 3.0f);
+    CHECK(processor.isCurrentStateEquivalentToPreset(legacy));
+}

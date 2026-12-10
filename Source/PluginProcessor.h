@@ -62,7 +62,7 @@ namespace fire::state { class EditHistory; }
 //==============================================================================
 // A struct to encapsulate all DSP modules for a single band.
 //==============================================================================
-struct BandProcessingParameters
+struct BandSignalControls
 {
     int channelMode = 0;
     // Main process parameters
@@ -87,7 +87,6 @@ struct BandProcessingParameters
     ModulatedValueProvider compMixValProvider;
     bool isCompEnabled { false };
     OttProcessor::Parameters ott;
-    fire::effects::RackParameters inserts;
     fire::module_order::Order moduleOrder = fire::module_order::bandDefault;
     fire::parallel_chain::Routing parallelRouting;
     ModulatedValueProvider parallelBlend;
@@ -128,6 +127,13 @@ struct BandProcessingParameters
     int compReleaseLfoSourceIndex = -1;
     int compMixLfoSourceIndex = -1;
 
+};
+
+// The insert rack contains all twelve EQ nodes for every slot. Stages that
+// only bind modulation to the band's own controls need not copy that rack.
+struct BandProcessingParameters : BandSignalControls
+{
+    fire::effects::RackParameters inserts;
 };
 
 // Keeps LFO-routed output recipe changes continuous without low-pass filtering
@@ -363,16 +369,16 @@ private:
                       float inputPeak,
                       bool updateReductionMeter);
     void processDistortion(juce::dsp::AudioBlock<float>& blockToProcess,
-                           const BandProcessingParameters& params,
+                           const BandSignalControls& params,
                            const float* safePeakEnvelope,
                            int safePeakEnvelopeSamples,
                            float inputPeak,
                            bool updateReductionMeter, bool processDrive = true, bool processShape = true);
-    void processDriveShapeStage(juce::AudioBuffer<float>& buffer, const BandProcessingParameters& params,
+    void processDriveShapeStage(juce::AudioBuffer<float>& buffer, const BandSignalControls& params,
                                 const juce::AudioBuffer<float>& lfo, int offset, float inputPeak,
                                 bool meter, bool drive, bool shape);
-    void processCompressorStage(juce::AudioBuffer<float>& buffer, const BandProcessingParameters& params);
-    void processStereoStage(juce::AudioBuffer<float>& buffer, const BandProcessingParameters& params);
+    void processCompressorStage(juce::AudioBuffer<float>& buffer, const BandSignalControls& params);
+    void processStereoStage(juce::AudioBuffer<float>& buffer, const BandSignalControls& params);
     fire::module_order::Transition orderTransition;
     void fillSafePeakEnvelope(const juce::AudioBuffer<float>& buffer) noexcept;
     void processBandEnable(juce::AudioBuffer<float>& buffer, bool enabled);
@@ -920,7 +926,6 @@ private:
     // this workspace; message-thread state writers never access it.
     struct AudioCallbackWorkspace
     {
-        HqCallbackContext blockContext;
         HqCallbackContext topologyRangeContext;
         MultibandTopologySnapshot requestedTopology;
         AudioCallbackParameterSnapshot requestedParameters;
@@ -1173,8 +1178,7 @@ private:
                          bool publishMeterPacket = true);
     bool updateParameters(const juce::AudioBuffer<float>& lfoOutputs,
                           std::uint32_t topologySequenceAtCallbackStart,
-                          bool routingSnapshotWasRefreshed,
-                          HqCallbackContext& callbackContext);
+                          bool routingSnapshotWasRefreshed);
     void prepareHqCallbackContext(
         const juce::AudioBuffer<float>& lfoOutputs,
         int snapshotNumBands,

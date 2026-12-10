@@ -173,6 +173,18 @@ namespace ParameterIDAndName
         return base + juce::String(index + 1);
     }
 
+    // Older sparse states and factory recipes implicitly used Cubic.
+    // Fresh instances use Hard, which has unity gain below the clipping threshold.
+    inline bool isBandShapeMode(const juce::String& id) noexcept
+    {
+        return id == "mode1" || id == "mode2" || id == "mode3" || id == "mode4";
+    }
+
+    inline float presetDefault(const juce::AudioProcessorParameterWithID& parameter)
+    {
+        return isBandShapeMode(parameter.paramID) ? 3.0f / 11.0f : parameter.getDefaultValue();
+    }
+
     /**
      * @brief [String] Gets the raw string ID for a global (non-indexed) parameter.
      * @param base      The parameter ID (e.g., HQ_ID).

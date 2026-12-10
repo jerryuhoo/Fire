@@ -89,7 +89,7 @@ void CoreEffect::process(juce::dsp::AudioBlock<float> block, Type type,
             impl->equalizer.process(node, block, 0, static_cast<int>(block.getNumSamples()));
         return;
     }
-    BandProcessingParameters p;
+    BandSignalControls p;
     p.isHQ = type == Type::shape && highQuality;
     const auto provider = [&](size_t index, float multiplier = 1.0f)
     {

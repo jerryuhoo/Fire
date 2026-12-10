@@ -59,6 +59,11 @@ public:
         try
         {
             auto next = captureState();
+            if (!entries.empty() && entries[cursor].data == next)
+            {
+                dirty = false;
+                return;
+            }
             auto key = comparisonKey(next);
             if (! entries.empty() && (! dirty || entries[cursor].key == key))
             {

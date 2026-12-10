@@ -331,6 +331,7 @@ public:
     {const std::lock_guard<std::mutex> lock(preparationLock); return cloudsEngine.copyFrozenRecording();}
     void stageFrozenRecording(const FrozenRecordingPtr& recording, std::uint32_t publication, bool smoothReplacement = false)
     {const std::lock_guard<std::mutex> lock(preparationLock); cloudsEngine.stageFrozenRecording(recording, publication, smoothReplacement);}
+    bool isEmpty() const noexcept { return currentType == Type::none; }
     int getProcessingLatency() const noexcept
     {return currentType == Type::shape && fixedShapeLatencyActive && core ? core->getShapeLatency() : 0;}
     void process(juce::dsp::AudioBlock<float> block, const Parameters& parameters, int offset = 0,

@@ -126,7 +126,12 @@ public:
                      const juce::AudioBuffer<float>& lfo, int sampleOffset = 0, bool highQuality = false) noexcept
     {
         if (! effects || ! juce::isPositiveAndBelow(slot, slotCount)) return;
-        auto p = parameters[static_cast<size_t>(slot)].effect;
+        const auto& slotParameters = parameters[static_cast<size_t>(slot)];
+        // Keep processing removal fades and fixed-latency delay lines.
+        if (!(supportsIndependentHq && latencyActive) && slotParameters.effect.type == Type::none
+            && (*effects)[static_cast<size_t>(slot)].isEmpty())
+            return;
+        auto p = slotParameters.effect;
         p.highQuality = supportsIndependentHq && latencyActive && highQuality;
         p.fixedShapeLatency = supportsIndependentHq && latencyActive;
         auto input = juce::dsp::AudioBlock<float>(slotInput);

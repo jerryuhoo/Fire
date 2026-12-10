@@ -40,11 +40,25 @@ public:
     bool keyPressed(const juce::KeyPress& key) override;
     void triggerClick() override;
     void dismissPointerGesture() noexcept;
+    std::function<void()> onUserSoloEnabled;
 
 private:
 #if defined(RUN_PAMPLEJUCE_TESTS) && RUN_PAMPLEJUCE_TESTS
     friend struct BandToggleButtonPointerTestAccess;
 #endif
+
+    template <typename Activate>
+    void trackUserActivation(Activate&& activate)
+    {
+        const bool wasOn = getToggleState();
+        juce::Component::SafePointer<SoloButton> safe(this);
+        activate();
+        if (safe && !wasOn && safe->getToggleState())
+        {
+            auto callback = safe->onUserSoloEnabled;
+            if (callback) callback();
+        }
+    }
 
     void visibilityChanged() override;
     void parentHierarchyChanged() override;

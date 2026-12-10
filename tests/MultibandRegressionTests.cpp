@@ -4676,3 +4676,58 @@ TEST_CASE("Host band-count expansion publishes usable fallback dividers",
     REQUIRE(staleError > 1.0e-7);
     CHECK(freshError < staleError * 0.10);
 }
+
+TEST_CASE("Two-band spectrum Solo buttons isolate their visible frequency ranges",
+          "[issue109][multiband][solo][ui]")
+{
+    juce::ScopedJuceInitialiser_GUI gui;
+    FireAudioProcessor processor;
+    processor.hasUpdateCheckBeenPerformed = true;
+    constexpr int samples = 128;
+    processor.setRateAndBufferSizeDetails(48000, samples);
+    processor.prepareToPlay(48000, samples);
+    auto editor = std::make_unique<FireAudioProcessorEditor>(processor);
+    editor->setBounds(0, 0, 1000, 500);
+    REQUIRE(processor.addMultibandBand(0, 1, false, 1000));
+    juce::MessageManager::getInstance()->runDispatchLoopUntil(100);
+    auto* view = findDescendant<Multiband>(*editor);
+    REQUIRE(view);
+    std::vector<SoloButton*> buttons;
+    for (auto* child : view->getChildren())
+        if (auto* solo = dynamic_cast<SoloButton*>(child); solo && solo->isVisible())
+            buttons.push_back(solo);
+    REQUIRE(buttons.size() == 2);
+    std::sort(buttons.begin(), buttons.end(), [](const auto* a, const auto* b) { return a->getX() < b->getX(); });
+    const auto click = [](juce::Component& button)
+    {
+        const auto centre = button.getLocalBounds().toFloat().getCentre();
+        button.mouseDown(makeMouseEvent(button, centre, juce::ModifierKeys::leftButtonModifier));
+        button.mouseUp(makeMouseEvent(button, centre));
+    };
+    for (int solo = 0; solo < 2; ++solo)
+    {
+        auto* button = buttons[static_cast<size_t>(solo)];
+        REQUIRE(view->getComponentAt(button->getBounds().getCentre()) == button);
+        click(*button);
+        REQUIRE(button->getToggleState());
+        CHECK(view->getFocusIndex() == solo);
+        juce::AudioBuffer<float> audio(2, samples);
+        juce::MidiBuffer midi;
+        std::array<float, 2> peak {};
+        for (int block = 0; block < 128; ++block)
+        {
+            for (int ch = 0; ch < 2; ++ch)
+                for (int i = 0; i < samples; ++i)
+                    audio.setSample(ch, i, 0.1f * std::sin(juce::MathConstants<double>::twoPi
+                        * (ch == 0 ? 125.0 : 6000.0) * (block * samples + i) / 48000.0));
+            processor.processBlock(audio, midi);
+            if (block > 100)
+                for (int ch = 0; ch < 2; ++ch)
+                    peak[ch] = std::max(peak[ch], audio.getMagnitude(ch, 0, samples));
+        }
+        CAPTURE(solo, peak[0], peak[1]);
+        CHECK(peak[solo] > 0.08f);
+        CHECK(peak[1 - solo] < 0.001f);
+        click(*buttons[static_cast<size_t>(solo)]);
+    }
+}

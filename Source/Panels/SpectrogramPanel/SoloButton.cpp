@@ -174,7 +174,7 @@ void SoloButton::mouseUp(const juce::MouseEvent& event)
 
     primaryPointerDown = false;
     pointerSourceIndex = -1;
-    juce::ToggleButton::mouseUp(event);
+    trackUserActivation([&] { juce::ToggleButton::mouseUp(event); });
 }
 
 bool SoloButton::keyPressed(const juce::KeyPress& key)
@@ -194,7 +194,7 @@ bool SoloButton::keyPressed(const juce::KeyPress& key)
         // Button::keyPressed queues triggerClick(). Commit while this visible
         // band still owns the request, because topology changes can hide the
         // same fixed-index button before the message queue is serviced.
-        internalClickCallback(key.getModifiers());
+        trackUserActivation([&] { internalClickCallback(key.getModifiers()); });
         return true;
     }
 
@@ -209,7 +209,7 @@ void SoloButton::triggerClick()
     // Accessibility press actions also arrive through triggerClick(). Commit
     // at invocation time instead of replaying the request after a topology
     // change. The callback may delete this button, so it is final.
-    internalClickCallback(juce::ModifierKeys::currentModifiers);
+    trackUserActivation([this] { internalClickCallback(juce::ModifierKeys::currentModifiers); });
 }
 
 std::unique_ptr<juce::AccessibilityHandler>

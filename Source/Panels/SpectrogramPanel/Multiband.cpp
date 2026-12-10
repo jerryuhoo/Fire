@@ -95,6 +95,10 @@ Multiband::Multiband(FireAudioProcessor& p, state::StateComponent& sc) : process
     for (int i = 0; i < 4; ++i)
     {
         bandUIs[i].soloButton = std::make_unique<SoloButton>();
+        bandUIs[i].soloButton->onUserSoloEnabled = [this, i] { updateFocusIndex(i, false); };
+        const auto soloTitle = "Solo band " + juce::String(i + 1);
+        bandUIs[i].soloButton->setTitle(soloTitle);
+        bandUIs[i].soloButton->setTooltip(soloTitle);
         addAndMakeVisible(*bandUIs[i].soloButton);
         bandUIs[i].soloButton->addListener(this);
         bandUIs[i].soloButton->addMouseListener(this, false);
@@ -1413,7 +1417,7 @@ void Multiband::buttonClicked(juce::Button* button)
 {
     for (int i = 0; i <= lineNum; ++i)
     {
-        if (button == bandUIs[i].closeButton.get()) // <--- MODIFIED
+        if (button == bandUIs[i].closeButton.get())
         {
             deleteBandAtIndex(i);
             return;

@@ -90,6 +90,48 @@ TEST_CASE("Band detector taps follow crossover regions and leave inactive bands 
     }
 }
 
+TEST_CASE("Envelope Listen follows the active splits when unused crossovers are lower",
+          "[envelope-bank][audition][processor][bands]")
+{
+    juce::ScopedJuceInitialiser_GUI gui;
+    for (int bands : {2, 3})
+    {
+        CAPTURE(bands);
+        FireAudioProcessor processor;
+        processor.hasUpdateCheckBeenPerformed = true;
+        detectorSet(processor, NUM_BANDS_ID, static_cast<float>(bands));
+        for (int i = 0; i < 3; ++i)
+        {
+            const bool active = i < bands - 1;
+            detectorSet(processor, ParameterIDAndName::getIDString(LINE_STATE_ID, i), active ? 1.0f : 0.0f);
+            detectorSet(processor, ParameterIDAndName::getIDString(FREQ_ID, i), active ? detectorCrossovers[i] : 40.0f);
+        }
+        detectorSet(processor, ep::parameterID(0, ep::source), ep::band1);
+        detectorSet(processor, ep::parameterID(1, ep::source), ep::band1 + bands - 1);
+        processor.setRateAndBufferSizeDetails(detectorRate, 128);
+        processor.prepareToPlay(detectorRate, 128);
+        juce::AudioBuffer<float> audio(2, 128);
+        juce::MidiBuffer midi;
+        for (int monitor : {0, 1})
+        {
+            CAPTURE(monitor);
+            const auto token = processor.beginEnvelopeAudition(monitor);
+            for (int block = 0; block < 64; ++block)
+            {
+                for (int sample = 0; sample < 128; ++sample)
+                {
+                    audio.setSample(0, sample, detectorTone(block * 128 + sample, 125));
+                    audio.setSample(1, sample, detectorTone(block * 128 + sample, 8000));
+                }
+                processor.processBlock(audio, midi);
+            }
+            CHECK(audio.getMagnitude(monitor, 0, 128) > .3f);
+            CHECK(audio.getMagnitude(1 - monitor, 0, 128) < .01f);
+            processor.endEnvelopeAudition(token);
+        }
+    }
+}
+
 TEST_CASE("Detector filters reject unwanted frequencies without stereo cancellation", "[envelope-bank][dsp][filters]")
 {
     Detectors bank; bank.prepare(detectorRate);

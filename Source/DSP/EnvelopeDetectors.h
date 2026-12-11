@@ -65,7 +65,9 @@ public:
         std::array<double, 3> frequencies {};
         for (size_t i = 0; i < frequencies.size(); ++i)
             frequencies[i] = cutoff(crossovers[i], std::array<double, 3>{200, 2000, 8000}[i]);
-        std::sort(frequencies.begin(), frequencies.end());
+        // Inactive slots can contain a low sentinel or a split from an old
+        // layout. They must not displace an active detector crossover.
+        std::sort(frequencies.begin(), frequencies.begin() + (bandCount - 1));
         for (size_t i = 0; i < bands.size(); ++i)
         {
             bands[i].high.setFrequency(i > 0 ? frequencies[i - 1] : 20, !primed);

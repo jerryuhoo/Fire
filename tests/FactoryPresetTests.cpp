@@ -2,6 +2,7 @@
 #include <Utility/FactoryPresets.h>
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
+#include <iostream>
 #include <map>
 
 namespace

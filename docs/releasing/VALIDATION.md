@@ -16,9 +16,12 @@ with the plug-in's minimum deployment target.
 
 ## Tests in CI
 
-Windows uses the hosted runner's preinstalled LLVM, and macOS uses the newest
-stable Xcode on its image. Windows does not upgrade LLVM through Chocolatey
-during job setup. The logs print the actual compiler version for diagnosis.
+Windows uses the preinstalled LLVM and Visual Studio 2022 standard library
+on `windows-2022`. Before switching images, check that the bundled Clang can
+compile against the image's C++ standard library. The Visual Studio 2026
+headers require Clang 22 while the standalone LLVM on the affected image
+is 20.1.8. macOS uses the newest stable Xcode on its image.
+The logs print the actual compiler version for diagnosis.
 Ninja is installed only if it is absent from the Windows/macOS image.
 
 For Windows Clang builds, CMake backports JUCE's

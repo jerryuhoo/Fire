@@ -53,7 +53,9 @@ jobs:
             pluginval-binary: pluginval.app/Contents/MacOS/pluginval
             extra-flags: -G Ninja -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
           - name: Windows
-            os: windows-latest
+            # VS 2026's STL requires Clang 22. The hosted standalone LLVM
+            # is still Clang 20, which is compatible with VS 2022's STL.
+            os: windows-2022
             pluginval-binary: ./pluginval.exe
 
     steps:

@@ -1,10 +1,10 @@
 # Fire 2.1 User Manual
 
-**English / Release edition / 15 November 2026**
+**English / Release edition / 12 December 2026**
 
 [English](Fire-2.1-User-Manual.md) | [简体中文](Fire-2.1-User-Manual-zh-CN.md) | [繁體中文](Fire-2.1-User-Manual-zh-TW.md) | [日本語](Fire-2.1-User-Manual-ja.md) | [Français](Fire-2.1-User-Manual-fr.md) | [Español](Fire-2.1-User-Manual-es.md)
 
-Detailed operating instructions with genuine screenshots. Release reference: `v2.1.0`. The PDF edition includes a clickable contents page and bookmarks. Keep this Markdown file beside its `images` directory when sharing it.
+Detailed operating instructions with genuine screenshots. Release reference: `v2.1.1`. The PDF edition includes a clickable contents page and bookmarks. Keep this Markdown file beside its `images` directory when sharing it.
 
 ## Contents
 
@@ -35,7 +35,7 @@ Detailed operating instructions with genuine screenshots. Release reference: `v2
 
 ## 01. Getting started
 
-This edition describes **Fire 2.1.0**, including the extended modulation system, Dynamic EQ, parallel chains, sample import/export, and the unified OTT display. It was updated for this release on **15 November 2026**. Check **Menu > Settings** to identify the version loaded by your host.
+This edition describes **Fire 2.1.1**, including the extended modulation system, Dynamic EQ, parallel chains, sample import/export, and the unified OTT display. It was updated for this release on **12 December 2026**. Check **Menu > Settings** to identify the version loaded by your host.
 
 The examples use genuine interface captures from the current plug-in, with generated demonstration audio. Screenshots are illustrative settings, not calibrated presets or mandatory values. Most figures use Ink; Vintage illustrates the hardware-style displays. Appearance does not change the sound.
 
@@ -294,8 +294,8 @@ The original Band analog page uses the band's Drive control. Independently added
 | Arctan | Rounded, progressively saturating curve; useful for restrained colour. |
 | Exp | Exponential soft saturation with a different transition into clipping. |
 | Tanh | Smooth, symmetrical saturation for general-purpose thickening. |
-| Cubic | Rounded polynomial clipping; the default digital selection. |
-| Hard | Abrupt clipping at the curve's limits for strong upper harmonics. |
+| Cubic | Rounded polynomial clipping. |
+| Hard | Default for new instances and Init. With Drive at zero, signals below the clipping threshold keep their level. |
 | Sausage | A firm curve with softened corners near clipping. |
 | Sin | Repeated sine foldback; increasing Drive can create complex changes rather than only more clipping. |
 | Linear | Triangle-like foldback with angular transitions. |
@@ -607,7 +607,7 @@ Drawing and Smooth affect Shape only. Random One-shot ignores Phase: Hold retain
 
 ## 18. Envelopes and external sidechain
 
-Open **Matrix  >  Envelopes / Macros**, then select **ENV 1-4**. Each detector has independent input, filters, Attack, Release, and Sensitivity.
+Open **Mod Forge > Envelopes** and select **ENV 1-4** to edit the detector in place. Select an LFO to return. **Matrix > Envelopes / Macros** also shows the macro controls.
 
 ![Each ENV has independent detector input and filtering. This example selects External sidechain; the host must actually route a signal to it.](images/16-envelopes-macros.png)
 
@@ -790,7 +790,7 @@ These shortcuts belong to Fire's focused interface. Your DAW or an active text f
 
 ### About this edition and support
 
-This is an operation guide for the 2.1.0 release, not a promise that an earlier release contains the same features. New presets may not load in older Fire versions. Retain copies of important original presets and projects before moving a production session to another version.
+This is an operation guide for the 2.1.1 release, not a promise that an earlier release contains the same features. New presets may not load in older Fire versions. Retain copies of important original presets and projects before moving a production session to another version.
 
 Native/original modules and independently added modules sometimes have different ranges or compatibility behavior. This guide identifies those differences where they affect operation. The analog colours are models and creative processors, not guarantees of an exact named hardware unit. Fire does not include a guitar cabinet/microphone simulator.
 

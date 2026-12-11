@@ -1,10 +1,10 @@
 # Fire 2.1 Manuel d'utilisation
 
-**Français / Édition stable / 15 novembre 2026**
+**Français / Édition stable / 12 décembre 2026**
 
 [English](Fire-2.1-User-Manual.md) | [简体中文](Fire-2.1-User-Manual-zh-CN.md) | [繁體中文](Fire-2.1-User-Manual-zh-TW.md) | [日本語](Fire-2.1-User-Manual-ja.md) | [Français](Fire-2.1-User-Manual-fr.md) | [Español](Fire-2.1-User-Manual-es.md)
 
-Instructions détaillées avec des captures authentiques de l'interface. Version de référence : `v2.1.0`. Les noms des commandes et des préréglages restent en anglais pour faciliter leur repérage. Le PDF contient un sommaire et des signets cliquables. Conservez le dossier `images` à côté de ce fichier Markdown lorsque vous le partagez.
+Instructions détaillées avec des captures authentiques de l'interface. Version de référence : `v2.1.1`. Les noms des commandes et des préréglages restent en anglais pour faciliter leur repérage. Le PDF contient un sommaire et des signets cliquables. Conservez le dossier `images` à côté de ce fichier Markdown lorsque vous le partagez.
 
 ## Sommaire
 
@@ -35,7 +35,7 @@ Instructions détaillées avec des captures authentiques de l'interface. Version
 
 ## 01. Prise en main
 
-Cette édition décrit **Fire 2.1.0**, avec le système de modulation étendu, l'EQ dynamique, les chaînes parallèles, l'importation et l'exportation d'échantillons, ainsi que l'affichage OTT unifié. Elle a été mise à jour pour cette version le **15 novembre 2026**. Consultez **Menu > Settings** pour identifier la version chargée par votre logiciel hôte.
+Cette édition décrit **Fire 2.1.1**, avec le système de modulation étendu, l'EQ dynamique, les chaînes parallèles, l'importation et l'exportation d'échantillons, ainsi que l'affichage OTT unifié. Elle a été mise à jour pour cette version le **12 décembre 2026**. Consultez **Menu > Settings** pour identifier la version chargée par votre logiciel hôte.
 
 Les exemples utilisent des captures authentiques de l'interface actuelle du plug-in, avec de l'audio de démonstration généré. Les réglages illustrés ne sont ni des préréglages étalonnés ni des valeurs imposées. La plupart des figures utilisent Ink ; Vintage illustre les affichages inspirés du matériel. L'apparence ne modifie pas le son.
 
@@ -291,8 +291,8 @@ La page analogique d'origine de la bande utilise la commande Drive de cette band
 | Arctan | Courbe arrondie à saturation progressive ; utile pour une coloration mesurée. |
 | Exp | Saturation douce exponentielle, avec une transition différente vers l'écrêtage. |
 | Tanh | Saturation lisse et symétrique pour épaissir des sources variées. |
-| Cubic | Écrêtage polynomial arrondi ; sélection numérique par défaut. |
-| Hard | Écrêtage abrupt aux limites de la courbe pour des harmoniques aiguës marquées. |
+| Cubic | Écrêtage polynomial arrondi. |
+| Hard | Courbe par défaut au démarrage et après Init. À Drive nul, le niveau est préservé sous le seuil d’écrêtage. |
 | Sausage | Courbe ferme avec des angles adoucis près de l'écrêtage. |
 | Sin | Repliement sinusoïdal répété ; augmenter Drive peut produire des changements complexes plutôt que simplement plus d'écrêtage. |
 | Linear | Repliement de type triangulaire avec des transitions anguleuses. |
@@ -608,7 +608,7 @@ Le dessin et Smooth ne concernent que Shape. Un One-shot aléatoire ignore Phase
 
 ## 18. Enveloppes et sidechain externe
 
-Ouvrez **Matrix  >  Envelopes / Macros**, puis sélectionnez **ENV 1-4**. Chaque détecteur possède une entrée, des filtres, Attack, Release et Sensitivity indépendants.
+Dans **Mod Forge > Envelopes**, sélectionnez **ENV 1-4** pour régler le détecteur sur place. Sélectionnez un LFO pour revenir. **Matrix > Envelopes / Macros** donne aussi accès aux macros.
 
 ![Chaque ENV possède une entrée de détecteur et un filtrage indépendants. Cet exemple sélectionne External sidechain ; l'hôte doit réellement lui envoyer un signal.](images/16-envelopes-macros.png)
 
@@ -792,7 +792,7 @@ Ces raccourcis concernent l'interface de Fire lorsqu'elle a le focus. Votre DAW 
 
 ### À propos de cette édition et de l'assistance
 
-Ce guide décrit le fonctionnement de la version stable 2.1.0 ; il ne promet pas qu'une version antérieure possède les mêmes fonctions. Les nouveaux préréglages peuvent ne pas se charger dans d'anciennes versions de Fire. Conservez des copies des préréglages et projets originaux importants avant de migrer une session de production vers une autre version.
+Ce guide décrit le fonctionnement de la version stable 2.1.1 ; il ne promet pas qu'une version antérieure possède les mêmes fonctions. Les nouveaux préréglages peuvent ne pas se charger dans d'anciennes versions de Fire. Conservez des copies des préréglages et projets originaux importants avant de migrer une session de production vers une autre version.
 
 Les modules natifs/d'origine et les modules ajoutés indépendamment ont parfois des plages ou des comportements de compatibilité différents. Ce guide signale ces différences lorsqu'elles influencent l'utilisation. Les colorations analogiques sont des modèles et des processeurs créatifs, sans garantie de reproduire exactement un matériel nommé. Fire n'inclut pas de simulateur de baffle et de microphone de guitare.
 

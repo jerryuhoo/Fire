@@ -1,6 +1,6 @@
-# Fire (Version 2.1.0) [![CMake Build Matrix](https://github.com/jerryuhoo/Fire/actions/workflows/build_and_test.yml/badge.svg)](https://github.com/jerryuhoo/Fire/actions/workflows/build_and_test.yml)
+# Fire (Version 2.1.1) [![CMake Build Matrix](https://github.com/jerryuhoo/Fire/actions/workflows/build_and_test.yml/badge.svg)](https://github.com/jerryuhoo/Fire/actions/workflows/build_and_test.yml)
 
-[Download Fire 2.1.0](https://github.com/jerryuhoo/Fire/releases/tag/v2.1.0) · [Release notes](docs/releases/v2.1.0.md) · [User manuals](#3-user-manual)
+[Download Fire 2.1.1](https://github.com/jerryuhoo/Fire/releases/tag/v2.1.1) · [Release notes](docs/releases/v2.1.1.md) · [User manuals](#3-user-manual)
 
 ![Fire 2.1 Vintage skin with a sound-reactive Warm Triode tube and three-band processing](docs/manual/images/04-vintage-tube.png)
 
@@ -189,19 +189,19 @@ state/audio smoke host, are documented in [Validation](docs/releasing/VALIDATION
 
 ## 3. User Manual
 
-The illustrated **Fire 2.1 User Manual** covers the 2.1.0 release in 22 chapters,
+The illustrated **Fire 2.1 User Manual** covers the 2.1.1 release in 22 chapters,
 with genuine interface screenshots, step-by-step workflows and linked PDF contents.
 
 | Language | Read online | Download PDF |
 | --- | --- | --- |
-| English | [Markdown](docs/manual/Fire-2.1-User-Manual.md) | [PDF](https://github.com/jerryuhoo/Fire/releases/download/v2.1.0/Fire-2.1-User-Manual.pdf) |
-| 简体中文 | [Markdown](docs/manual/Fire-2.1-User-Manual-zh-CN.md) | [PDF](https://github.com/jerryuhoo/Fire/releases/download/v2.1.0/Fire-2.1-User-Manual-zh-CN.pdf) |
-| 繁體中文 | [Markdown](docs/manual/Fire-2.1-User-Manual-zh-TW.md) | [PDF](https://github.com/jerryuhoo/Fire/releases/download/v2.1.0/Fire-2.1-User-Manual-zh-TW.pdf) |
-| 日本語 | [Markdown](docs/manual/Fire-2.1-User-Manual-ja.md) | [PDF](https://github.com/jerryuhoo/Fire/releases/download/v2.1.0/Fire-2.1-User-Manual-ja.pdf) |
-| Français | [Markdown](docs/manual/Fire-2.1-User-Manual-fr.md) | [PDF](https://github.com/jerryuhoo/Fire/releases/download/v2.1.0/Fire-2.1-User-Manual-fr.pdf) |
-| Español | [Markdown](docs/manual/Fire-2.1-User-Manual-es.md) | [PDF](https://github.com/jerryuhoo/Fire/releases/download/v2.1.0/Fire-2.1-User-Manual-es.pdf) |
+| English | [Markdown](docs/manual/Fire-2.1-User-Manual.md) | [PDF](https://github.com/jerryuhoo/Fire/releases/download/v2.1.1/Fire-2.1-User-Manual.pdf) |
+| 简体中文 | [Markdown](docs/manual/Fire-2.1-User-Manual-zh-CN.md) | [PDF](https://github.com/jerryuhoo/Fire/releases/download/v2.1.1/Fire-2.1-User-Manual-zh-CN.pdf) |
+| 繁體中文 | [Markdown](docs/manual/Fire-2.1-User-Manual-zh-TW.md) | [PDF](https://github.com/jerryuhoo/Fire/releases/download/v2.1.1/Fire-2.1-User-Manual-zh-TW.pdf) |
+| 日本語 | [Markdown](docs/manual/Fire-2.1-User-Manual-ja.md) | [PDF](https://github.com/jerryuhoo/Fire/releases/download/v2.1.1/Fire-2.1-User-Manual-ja.pdf) |
+| Français | [Markdown](docs/manual/Fire-2.1-User-Manual-fr.md) | [PDF](https://github.com/jerryuhoo/Fire/releases/download/v2.1.1/Fire-2.1-User-Manual-fr.pdf) |
+| Español | [Markdown](docs/manual/Fire-2.1-User-Manual-es.md) | [PDF](https://github.com/jerryuhoo/Fire/releases/download/v2.1.1/Fire-2.1-User-Manual-es.pdf) |
 
-[Download all six manuals and their Markdown/image sources](https://github.com/jerryuhoo/Fire/releases/download/v2.1.0/Fire-2.1-Manuals.zip).
+[Download all six manuals and their Markdown/image sources](https://github.com/jerryuhoo/Fire/releases/download/v2.1.1/Fire-2.1-Manuals.zip).
 PDFs are generated as Release assets; only their sources and authoring tools are
 versioned. To rebuild them locally, follow the [authoring instructions](docs/manual/authoring/README.md).
 
@@ -302,7 +302,8 @@ Match off. Closing the editor retains the comparison state in the processor.
 
 ### 3.2. Spectrogram
 
-Use the spectrum to place up to four frequency bands. The channel selector
+Use the spectrum to place up to four frequency bands. Enable **S** above a
+band to audition it and select it in Band Lab. The channel selector
 beside its expand button offers **Left**, **Right**, **Stereo**, **Mono** and
 **Side**; Stereo is the default. Both the input and processed traces follow this
 selection. Stereo combines the two channels' energy at each frequency, so a
@@ -378,7 +379,9 @@ The main LFO display allows you to create complex modulation shapes. It has two 
 
 #### Modulation Matrix
 
-- **Envelope / Macros**: Open these controls from the matrix header. Choose
+- Open **Mod Forge > Envelopes** to edit the detectors in place. Select an LFO
+  to return to its shape editor. For both envelopes and macros, open
+  **Envelopes / Macros** in the matrix header. Choose
   ENV 1–4, each with independent Attack, Release and Sensitivity. The detector
   can listen to the main input, an external sidechain, or one of four input
   frequency bands. Band detection uses independent 24 dB/oct filters at the
@@ -475,7 +478,7 @@ I am also a music producer (Artist name: 羽翼深蓝 - BlueWings). Check out my
 
 ## 6. Update Notes
 
-### Unreleased
+### 2.1.1
 
 - Fresh instances and Init use the Hard curve. With Drive at zero, signals below
   the clipping threshold retain their input level. Existing factory sounds,
@@ -483,6 +486,8 @@ I am also a music producer (Artist name: 羽翼深蓝 - BlueWings). Check out my
 - Mod Forge’s **Envelopes** button opens ENV 1–4 inside the plug-in window.
   Select an LFO or press **Envelopes** again to return to the shape editor.
 - Turning on a spectrum Solo button selects the associated band in Band Lab.
+- Envelope modulation and Listen now ignore unused crossover slots when
+  splitting the input into two or three bands.
 - Band edits and preset recall notify the host only for changed sound parameters
   in bulk copies. Idle callbacks skip unused insert and band-control work.
 

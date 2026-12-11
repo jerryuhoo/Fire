@@ -131,8 +131,8 @@ pluginval.app/Contents/MacOS/pluginval --strictness-level 10 --timeout-ms 180000
 pluginval.app/Contents/MacOS/pluginval --strictness-level 10 --timeout-ms 1800000 --skip-gui-tests --verbose --validate 'AudioUnit:Effects/aufx,Fire,Wing'
 ```
 
-For version 2.1.0, confirm that the AU log contains both
-`Blue Wings Music: Fire v2.1.0` and `SUCCESS`, and that the command exits with
+For version 2.1.1, confirm that the AU log contains both
+`Blue Wings Music: Fire v2.1.1` and `SUCCESS`, and that the command exits with
 zero status. Use the version from `VERSION` when checking later builds. An
 installed bundle's Info.plist alone does not verify what the AU registry loaded.
 
@@ -141,10 +141,10 @@ The CI readiness helper can be tested without changing any local AU installation
 ```sh
 python3 -m unittest discover -s tools/validation -p 'test_validate_au.py' -v
 xcrun clang++ -std=c++17 tools/validation/AuRegistryProbe.cpp -framework AudioToolbox -framework CoreFoundation -o /tmp/fire-au-registry-probe
-/tmp/fire-au-registry-probe aufx Fire Wing 131328
+/tmp/fire-au-registry-probe aufx Fire Wing 131329
 ```
 
-The last command only queries the registry. Exit 0 means version 2.1.0 is
+The last command only queries the registry. Exit 0 means version 2.1.1 is
 registered, 2 means absent, 3 means another version, and 1 indicates an error.
 The registrar refresh in the workflow is for disposable CI runners, not a step
 to run while a user is working in a DAW.

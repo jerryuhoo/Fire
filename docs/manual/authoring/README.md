@@ -130,7 +130,7 @@ full-window/detail variants are retained in `images/` for future documentation.
 
 ## Edition and validation
 
-- Manual edition: Fire 2.1.0 release, updated 15 November 2026.
+- Manual edition: Fire 2.1.1 release, updated 12 December 2026.
 - Screenshot source: `9ea20d2`, captured 24 October 2026. These genuine captures
   remain applicable to the release; their original provenance is retained in
   `screenshot-manifest.json`.

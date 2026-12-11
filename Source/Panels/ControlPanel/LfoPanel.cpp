@@ -3335,7 +3335,8 @@ void LfoPanel::resized()
     bankTitle.setRight(addLfoButton.getX() - juce::roundToInt(4 * uiScale));
     const auto envelopeWidth = juce::jmin(juce::roundToInt(78 * uiScale),
         juce::jmax(0, bankTitle.getWidth() - juce::roundToInt(28 * uiScale)));
-    envelopeButton.setBounds(bankTitle.removeFromRight(envelopeWidth));
+    envelopeButton.setBounds(bankTitle.removeFromRight(envelopeWidth)
+                                 .withY(addLfoButton.getY()).withHeight(side));
     bankViewport.setBounds(leftContent);
     lfoPage.setBounds(getLocalBounds());
     if (envelopePage)
@@ -3542,7 +3543,7 @@ void LfoPanel::animationTick(float deltaSeconds)
         remove.setPresented(reveal);
         if (remove.advanceAnimation(deltaSeconds)) remove.repaint();
     }
-    if (currentLfoIndex < 0) return;
+    if (! lfoPage.isVisible() || currentLfoIndex < 0) return;
     updatePlaybackSummary();
     updateFlowPresentation(deltaSeconds);
 }
@@ -3753,14 +3754,21 @@ void LfoPanel::buttonClicked(juce::Button* button)
 
 void LfoPanel::showEnvelopes(bool show)
 {
+    if (show != lfoPage.isVisible()) return;
+    const juce::Component::SafePointer<LfoPanel> safe(this);
+    if (show)
+    {
+        // Hiding a parent does not cancel its children's outstanding gestures.
+        dismissTransientInteraction();
+        if (! safe) return;
+    }
     if (show && !envelopePage)
     {
         envelopePage = std::make_unique<fire::ui::ModulationSourceControls>(processor, false);
         addChildComponent(*envelopePage);
         resized();
     }
-    const juce::Component::SafePointer<LfoPanel> safe(this);
-    lfoPage.setVisible(!show);
+    if (safe) lfoPage.setVisible(!show);
     if (safe && envelopePage) envelopePage->setVisible(show);
     if (safe) envelopeButton.setToggleState(show, juce::dontSendNotification);
 }
@@ -4190,6 +4198,8 @@ void LfoPanel::visibilityChanged()
     if (safeThis == nullptr)
         return;
 
+    // JUCE only sends visibilityChanged to the component being toggled.
+    if (envelopePage) envelopePage->syncMeterTimer();
     resetFlowPresentation();
     if (! isShowing())
     {

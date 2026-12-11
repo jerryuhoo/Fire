@@ -168,7 +168,7 @@ public:
     {
         setLookAndFeel(&lookAndFeel);
         setOpaque(true);
-        setTitle("Envelope detectors and performance macros");
+        setTitle(includesMacros ? "Envelope detectors and performance macros" : "Envelope detectors");
         for (size_t index = 0; index < sliders.size(); ++index)
         {
             auto& slider = sliders[index];
@@ -334,19 +334,26 @@ public:
         repaint();
     }
     void parentHierarchyChanged() override { lookAndFeelChanged(); visibilityChanged(); }
+    void syncMeterTimer()
+    {
+        if (isShowing() && isEnabled()) startTimerHz(30);
+        else stopTimer();
+    }
     void visibilityChanged() override
     {
-        if (isShowing()) startTimerHz(30);
-        else { stopTimer(); dismissInteractions(); }
+        syncMeterTimer();
+        if (!isShowing()) dismissInteractions();
     }
+    void enablementChanged() override { syncMeterTimer(); }
     void resized() override
     {
-        auto area = getLocalBounds().reduced(14);
+        // The embedded page already sits inside the Mod Forge content inset.
+        auto area = getLocalBounds().reduced(includesMacros ? 14 : 0);
         const int macroHeight = juce::jlimit(110, 154, area.getHeight() / 3);
         macrosArea = includesMacros ? area.removeFromBottom(macroHeight) : juce::Rectangle<int>();
         if (includesMacros) area.removeFromBottom(12);
         envelopeArea = area;
-        auto body = envelopeArea.reduced(12, 8);
+        auto body = envelopeArea.reduced(12, includesMacros ? 8 : 6);
         auto tabs = body.removeFromTop(28);
         tabs.removeFromLeft(juce::jmin(140, tabs.getWidth() / 4));
         const int tabWidth = juce::jmin(78, tabs.getWidth() / envelope_params::count);
@@ -354,7 +361,7 @@ public:
         {
             tab.setBounds(tabs.removeFromLeft(tabWidth).reduced(3, 0));
         }
-        body.removeFromTop(8);
+        body.removeFromTop(includesMacros ? 8 : 4);
         auto detector = body.removeFromTop(28);
         sourceLabel.setBounds(detector.removeFromLeft(74));
         const int sourceWidth = juce::jlimit(145, 230, detector.getWidth() / 2);
@@ -362,10 +369,10 @@ public:
         detector.removeFromLeft(12);
         listenButton.setBounds(detector.removeFromRight(108));
         meterArea = detector.reduced(8, 0);
-        body.removeFromTop(6);
+        body.removeFromTop(includesMacros ? 6 : 4);
         auto footer = body.removeFromBottom(18);
         statusLabel.setBounds(footer);
-        body.removeFromBottom(3);
+        if (includesMacros) body.removeFromBottom(3);
         const int cellWidth = body.getWidth() / 5;
         for (int column = 0; column < 5; ++column)
         {
@@ -404,7 +411,8 @@ public:
         if (isLineSkin(skin))
         {
             g.setColour(palette.hairline);
-            g.drawHorizontalLine(macrosArea.getY(), float(macrosArea.getX()), float(macrosArea.getRight()));
+            const auto rule = includesMacros ? macrosArea : envelopeArea;
+            g.drawHorizontalLine(rule.getY(), float(rule.getX()), float(rule.getRight()));
         }
         else
         {

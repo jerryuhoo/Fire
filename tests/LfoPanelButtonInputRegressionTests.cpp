@@ -4,6 +4,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <map>
 #include <memory>
 #include <vector>
@@ -738,7 +739,10 @@ TEST_CASE("LFO panel preserves interactive layout at narrow and scaled sizes",
                                              LfoEditMode::BrushPaint);
 
         auto controls = collectVisibleInteractiveChildren(panel);
-        REQUIRE(controls.size() == 19);
+        REQUIRE(controls.size() == 20);
+        CHECK(std::count_if(controls.begin(), controls.end(), [](const auto* control) {
+            return control->getComponentID() == "forge_envelopes";
+        }) == 1);
         for (size_t first = 0; first < controls.size(); ++first)
         {
             const auto firstBounds = panel.getLocalArea(controls[first], controls[first]->getLocalBounds());

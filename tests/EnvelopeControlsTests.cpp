@@ -1,4 +1,5 @@
 #include <GUI/ModulationSourceControls.h>
+#include <Panels/ControlPanel/LfoPanel.h>
 #include <Panels/ControlPanel/ModulationMatrixPanel.h>
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -6,6 +7,7 @@
 
 struct EnvelopeControlsTestAccess
 {
+    static bool meterRunning(const fire::ui::ModulationSourceControls& controls) { return controls.isTimerRunning(); }
     static void tick(fire::ui::ModulationSourceControls& controls) { controls.timerCallback(); }
     static void expirePreview(fire::ui::EnvelopeListenButton& button) { button.previewDeadline = 0; button.poll(); }
     static std::function<void(int)> sourceResult(ContextAwareComboBox& combo)
@@ -122,6 +124,35 @@ TEST_CASE("Envelope rebinding closes gestures and rejects a stale detector menu 
     CHECK(parameter(processor, 2, params::attack) == Catch::Approx(10));
     CHECK(parameter(processor, 0, params::source) == params::mainInput);
     CHECK(parameter(processor, 2, params::source) == params::mainInput);
+}
+
+TEST_CASE("Leaving Mod Forge cancels inline listening and suspends the meter until shown again",
+          "[issue109][envelope-controls][ui][audition][lifecycle]")
+{
+    FireAudioProcessor processor;
+    juce::Component host;
+    LfoPanel panel(processor);
+    host.setSize(984, 224);
+    panel.setBounds(host.getLocalBounds());
+    host.addAndMakeVisible(panel);
+    host.addToDesktop(juce::ComponentPeer::windowIsTemporary);
+    host.setVisible(true);
+    auto& toggle = control<PrimaryTextButton>(panel, "forge_envelopes");
+    toggle.triggerClick();
+    auto& listen = control<fire::ui::EnvelopeListenButton>(panel, "envelope_listen");
+    auto* controls = listen.findParentComponentOfClass<Controls>();
+    REQUIRE(controls != nullptr);
+    REQUIRE(EnvelopeControlsTestAccess::meterRunning(*controls));
+    listen.mouseDown(event(listen, juce::ModifierKeys::leftButtonModifier));
+    REQUIRE(processor.getEnvelopeAuditionIndex() == 0);
+    panel.setVisible(false);
+    CHECK(processor.getEnvelopeAuditionIndex() == -1);
+    CHECK_FALSE(EnvelopeControlsTestAccess::meterRunning(*controls));
+    panel.setVisible(true);
+    CHECK(EnvelopeControlsTestAccess::meterRunning(*controls));
+    CHECK(processor.getEnvelopeAuditionIndex() == -1);
+    toggle.triggerClick();
+    CHECK_FALSE(EnvelopeControlsTestAccess::meterRunning(*controls));
 }
 
 TEST_CASE("Detector listening is momentary and cancels at editor lifecycle boundaries",

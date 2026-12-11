@@ -412,6 +412,17 @@ TEST_CASE("Envelope detectors can be edited directly inside Mod Forge", "[issue1
     REQUIRE(attack != nullptr);
     attack->setValue(37.0, juce::sendNotificationSync);
     CHECK(std::abs(processor.treeState.getRawParameterValue("env2Attack")->load() - 37.0f) < 0.01f);
+    snapshot(panel, "mod-forge-envelopes");
+    for (float scale : {0.5f, 1.0f, 1.5f})
+    {
+        CAPTURE(scale);
+        panel.setScale(scale);
+        panel.setSize(juce::roundToInt(984 * scale), juce::roundToInt(224 * scale));
+        const auto bounds = panel.getLocalArea(attack, attack->getLocalBounds());
+        CHECK(panel.getLocalBounds().contains(bounds));
+        CHECK(bounds.getHeight() >= juce::roundToInt(80 * scale));
+        CHECK_FALSE(bounds.intersects(envelopes.getBounds()));
+    }
     tool(panel, "lfoBankSelect1").triggerClick();
     CHECK_FALSE(tab.isShowing());
     CHECK(tool(panel, "lfo_matrix").isShowing());
